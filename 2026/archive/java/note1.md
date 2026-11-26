@@ -62,9 +62,9 @@ title: java note
 - [personal view](#personal-view)
 
 # Basic
-java basis is similar to other language, so only record part of it
 
 ## classpath
+
 `classpath` 是 JVM 用到的一个环境变量，它用来指示JVM如何搜索 `class` .
 
 `classpath`是一组目录的集合.
@@ -72,6 +72,7 @@ java basis is similar to other language, so only record part of it
 在windows上用`;`分隔， linux上用`:`分隔
 
 `java -cp .;C:\work\project1\bin;C:\shared abc.xyz.Hello`的命令
+
 - 先在`.`目录里面寻找
 - 然后`C:\work\project1\bin`
 - 最后就是`C:\shared`
@@ -83,6 +84,7 @@ jar包实际上就是一个zip格式的压缩文件，而jar包相当于目录�
 个人感觉应该就是src目录和bin目录的下面的目录结构打包成jar包就好了，但是一般使用管理构建工具，如`Maven`
 
 ## Module
+
 一个大型Java程序会生成自己的jar文件，同时引用依赖的第三方jar文件.
 
 problem: jar只是用于存放class的容器，它并不关心class之间的依赖。
@@ -108,23 +110,27 @@ module hello.world {
     exports com.itranswarp.sample;
 
     requires java.base;
-	requires java.xml;
+ requires java.xml;
 }
 ```
 
 但是一般使用管理构建工具自动帮助完成，感觉大概了解一下就好了
 
 # Core class
+
 ## 字符串
+
 - java的字符串不可变
 - 两个字符串比较，必须总是使用`.equals()`的方法
 
 ## StringBuilder
+
 可以高效拼接字符串
 
 `.append()`, `.toString()`
 
 ## StringJoiner
+
 类似用分隔符拼接数组的需求很常见，于是有`StringJoiner`来干这个事情
 
 ```java
@@ -144,6 +150,7 @@ public class Main {
 这里面的第一个参数是分隔符，第二个是开头的字符串，第三个是结尾的字符串
 
 ## String.join()
+
 `String.join()`算是joiner的简化便捷版，但是不能指定开头和结尾
 
 ```java
@@ -152,6 +159,7 @@ var s = String.join(", ", names);
 ```
 
 ## 包装类
+
 Java核心库提供的包装类型可以把**基本类型**包装为`class`
 
 自动装箱和自动拆箱都是在**编译期**完成的
@@ -165,13 +173,17 @@ Java核心库提供的包装类型可以把**基本类型**包装为`class`
 包装类型提供了大量实用方法。
 
 ## enum
+
 为了让编译器能自动检查某个值在枚举的集合内，并且，不同用途的枚举需要不同的类型来标记，不能混用，使用`enum`来定义枚举类;
 
 ## exceptions
+
 在`catch`中抛出异常，不会影响`finally`的执行。JVM会先执行`finally`，然后抛出异常。
 
 ### logging
+
 java 本身的logging库用的不多, api 如下
+
 ```java
 Logger logger = Logger.getLogger(Main.class.getName());
 logger.server("some info string");
@@ -184,6 +196,7 @@ logger.finest("some info string");
 ```
 
 Commons Logging是一个第三方日志库，它是由Apache创建的日志模块. 参数其实和java自身的差不多，但是有重载的`(String, Throwable)`的方法, 还有`getClass()`也是很方便的
+
 ```java
 static final Log log = LogFactory.getLog(getClass());
 log.info();
@@ -197,12 +210,15 @@ log.fatal();
 后面介绍的就是日志的实现框架，大概意思就是可以通过xml文件来定义日志的基础格式之类的，了解一下就可以了
 
 # reflection
+
 反射让代码可以“反观自身” —— 可以在不直接知道类名的情况下，操作该类。
 
 暂时做一些简单的了解就算了
 
 # generics
+
 对于静态方法，我们可以单独改写为“泛型”方法，只需要使用另一个类型即可。 use `<K>` instead of `<T>`
+
 ```java
 public class Pair<T> {
     private T first;
@@ -226,6 +242,7 @@ public class Pair<T> {
 Java的泛型是采用**擦拭法(type erase)**实现的；
 
 擦拭法决定了泛型<T>：
+
 - 不能是基本类型，例如：`int`；
 - 不能获取带泛型类型的Class，例如：`Pair<String>.class`；
 - 不能判断带泛型类型的类型，例如：`x instanceof Pair<String>`；
@@ -235,11 +252,13 @@ Java的泛型是采用**擦拭法(type erase)**实现的；
 使用类似 `<? extends Number>` 通配符作为方法参数时表示：
 
 - 方法内部可以调用获取 `Number` 引用的方法，例如：  
+
   ```java
   Number n = obj.getFirst();
   ```
 
 - 方法内部无法调用传入 `Number` 引用的方法（`null` 除外），例如：  
+
   ```java
   obj.setFirst(Number n);
   ```
@@ -262,14 +281,17 @@ Java的泛型是采用**擦拭法(type erase)**实现的；
 无限定通配符 `<? extends T>` 很少使用，可以用 `<T>` 替换，同时它是所有 `<T>` 类型的超类。
 
 # Collections
+
 `java.util`包主要提供了以下三种类型的集合：
+
 - `List`
-    - `ArrayList`
-    - `LinkedList`
+  - `ArrayList`
+  - `LinkedList`
 - `Map`
 - `Set`
 
 不应该继续使用的遗留类：
+
 - `Hashtable`：一种线程安全的`Map`实现；
 - `Vector`：一种线程安全的`List`实现；
 - `Stack`：基于`Vector`实现的`LIFO`的栈。
@@ -277,10 +299,13 @@ Java的泛型是采用**擦拭法(type erase)**实现的；
 不应该使用的遗留接口： `Enumeration<E>`：已被`Iterator<E>`取代。
 
 ## List
+
 `List` 和 `Array` 可以装换， 使用`.toArray()` 就可以了
 
 ## equals()
+
 `equals()` 必须满足以下条件：
+
 - 自反性（Reflexive）：对于非 `null` 的`x` 来说，`x.equals(x)` 必须返回 `true`；
 - 对称性（Symmetric）：对于非 `null` 的 `x` 和 `y` 来说，如果 `x.equals(y)` 为 `true`，则 `y.equals(x)` 也必须为 `true`；
 - 传递性（Transitive）：对于非 `null` 的 `x`、`y` 和 `z` 来说，如果 `x.equals(y)` 为 `true`，`y.equals(z)` 也为 `true`，那么 `x.equals(z)` 也必须为 `true`；
@@ -288,6 +313,7 @@ Java的泛型是采用**擦拭法(type erase)**实现的；
 - 对 `null` 的比较：即 `x.equals(null)` 永远返回 `false`。
 
 ## Map
+
 iterate a map
 
 ```java
@@ -319,6 +345,7 @@ for (Map.Entry<String, Integer> entry : map.entrySet()) {
 ```
 
 ## Hashcode()
+
 在计算`hashCode()`的时候，经常借助`Objects.hash()`来计算：
 
 ```java
@@ -326,16 +353,20 @@ int hashCode() {
     return Objects.hash(firstName, lastName, age);
 }
 ```
+
 要正确使用 HashMap，作为 key 的类必须正确覆写 `equals()` 和 `hashCode()` 方法；
 
 一个类如果覆写了 `equals()`，就必须覆写 `hashCode()`，并且覆写规则是：
+
 - 如果 `equals()` 返回 `true`，则 `hashCode()` 返回值必须相等；
 - 如果 `equals()` 返回 `false`，则 `hashCode()` 返回值尽量不要相等。
 
 ## TreeMap
+
 `SortedMap`是接口，它的实现类是`TreeMap`, 它在内部会对Key进行排序.
 
 使用`Comparator`来构建比较的方法
+
 ```java
 Map<Student, Integer> map = new TreeMap<>(new Comparator<Student>() {
             public int compare(Student p1, Student p2) {
@@ -352,12 +383,16 @@ Map<Student, Integer> map = new TreeMap<>(new Comparator<Student>() {
 ```
 
 ## Set
+
 `Set`
+
 - `HashSet`是无序的
 - `TreeSet`是有序的
 
 # Thread
+
 java 的 thread 接口还是很简洁的, 和一些主流语言的概念都差不多
+
 - `start()`
 - `join()`
 - `synchronized(resource)`
@@ -394,6 +429,7 @@ class TaskQueue {
 `notify()`可以让等待的线程被重新唤醒, `notifyAll()`唤醒所有当前正在等待某个锁的线程
 
 ## ReentrantLock
+
 problem: `synchronized`锁很重，并且获取时必须一直等待，没有额外的尝试机制。
 
 `java.util.concurrent.locks`包提供的`ReentrantLock`用于替代`synchronized`加锁
@@ -417,6 +453,7 @@ public class Counter {
 `ReentrantLock`是可重入的锁
 
 使用`conditional`来进行`ReentrantLock`的协调关系
+
 - `await()`会释放当前锁，进入等待状态；
 - `signal()`会唤醒某个等待线程；
 - `signalAll()`会唤醒所有等待线程；
@@ -455,9 +492,11 @@ class TaskQueue {
 ```
 
 ## ReadWriteLock
+
 `ReentrantLock`保证了只有一个线程可以执行临界区代码：
 
 `ReadWriteLock`是典型的读者-写者问题的锁：
+
 - 只允许一个线程写入（其他线程既不能写入也不能读取）；
 - 没有写入时，多个线程允许同时读（提高性能）。
 
@@ -488,12 +527,15 @@ public class Counter {
     }
 }
 ```
+
 ## StampledLock
+
 problem: `ReadWriteLock` 如果有线程正在读，写线程需要等待读线程释放锁后才能获取写锁，即读的过程中不允许写，这是一种悲观的读锁。
 
 `StampedLock` 是java新的读写锁: 读的过程中也允许获取写锁后写入！这样一来，我们**读的数据就可能不一致**，所以需要一点**额外的代码**来判断读的过程中是否有写入，这种读锁是一种**乐观锁**。
 
 乐观锁于悲观锁
+
 - 乐观锁的意思就是乐观地估计读的过程中大概率不会有写入
 - 悲观锁则是读的过程中拒绝有写入，也就是写入必须等待。
 
@@ -542,9 +584,11 @@ public class Point {
     }
 }
 ```
+
 `StampledLock`是不可以重入的锁，但是并发性高了一些
 
 ## Semaphore
+
 本质上锁的目的是保护一种受限资源.
 
 还有一种受限资源，它需要保证同一时刻最多有N个线程能访问.
@@ -572,6 +616,7 @@ public class AccessLimitControl {
 `Semaphore(1)`就相当于锁的功能
 
 ## Concurrent sets
+
 thread-safe datastructures
 
 | interface     | non-thread-safe           | thread-safe    |
@@ -583,16 +628,20 @@ thread-safe datastructures
 | Deque         | ArrayDeque / LinkedList   | LinkedBlockingDeque    |
 
 ## Atomic
+
 使用`java.util.concurrent.atomic`提供的原子操作可以简化多线程编程：
+
 - 原子操作实现了无锁的线程安全；
 - 适用于计数器，累加器等。
 
 ## thread pool
+
 创建线程需要操作系统资源（线程资源，栈空间等），频繁创建和销毁大量线程需要消耗大量时间。
 
 可以把很多小任务让一组线程来执行，而不是一个任务对应一个新线程。这种能接收大量小任务并进行分发处理的就是**线程池**。
 
 `ExecutorService`接口表示线程池, Java标准库提供实现类有：
+
 - `FixedThreadPool`：线程数固定的线程池；
 - `CachedThreadPool`：线程数根据任务动态调整的线程池；
 - `SingleThreadExecutor`：仅单线程执行的线程池。
@@ -602,10 +651,13 @@ thread-safe datastructures
 answer: 因为容易OOM，Executors的底层实现的`BlockingQueue`是一个无边界的队列，默认没有限制创建线程的个数，默认是最大Integer.MAX_VALUE;
 
 ## Future
+
 Future异步的教程介绍一般，没有多少内容
 
 # Java8
+
 ## lambda
+
 ```console
 // 1. 不需要参数,返回值为 5  
 () -> 5  
@@ -624,6 +676,7 @@ x -> 2 * x
 ```
 
 ## Optional
+
 Optional 类是一个可以为null的容器对象。
 
 如果值存在则`isPresent()`方法会返回`true`，调用`get()`方法会返回该对象。
@@ -645,6 +698,7 @@ Optional 类是一个可以为null的容器对象。
 先是html, css.
 
 html定义了基本的元素
+
 - ol
 - ul
 - form
@@ -693,6 +747,7 @@ $('#box')
 ```
 
 然后是xml的介绍，应用场景如下：
+
 - **配置文件**  
 - **数据交换格式**  
 - **文档结构与办公格式**  
@@ -734,7 +789,7 @@ Servlet 是 Java 定义的、运行在 Web 服务器（如 Tomcat）中的`小�
 > Servlet 就是 JavaWeb 项目的“请求接待员”和“响应生成器”。
 
 | 对比 | Servlet | JSP |
-|------|---------|-----|
+| ------ | --------- | ----- |
 | **角色** | Java 类，偏业务逻辑控制 | 视图模板，偏页面展示 |
 | **编写方式** | 在 Java 代码中输出 HTML（繁琐） | 在 HTML 中嵌入 Java 代码（`<% %>`） |
 | **本质** | JSP 最终会被编译成 Servlet | 运行时会转为 Servlet |
@@ -745,9 +800,11 @@ Servlet 是 Java 定义的、运行在 Web 服务器（如 Tomcat）中的`小�
 所以其实算是淘汰的东西了
 
 # Spring
+
 大名鼎鼎的spring炒面。
 
 首先是简介
+
 1. Spring 是轻量级的开源的 JavaEE 框架。
 2. Spring 可以解决企业应用开发的复杂性。
 3. Spring 有两个核心部分：IOC 和 Aop。  
@@ -775,6 +832,7 @@ IOC 和 AOP 值得了解，下面进行介绍。
     (1) xml 解析、工厂模式、反射。
 
 IoC 底层执行流程（三步）
+
 ```text
 1. 加载配置文件（xml/注解）
    ↓
@@ -796,6 +854,7 @@ IoC 底层执行流程（三步）
 ## 为什么需要 AOP？
 
 在传统代码中，通用功能会散落在各个方法中，导致：
+
 - **代码重复**：每个方法都写相同的日志/事务代码
 - **职责混乱**：业务方法既要处理业务，又要管理事务、日志等
 - **维护困难**：修改日志格式需要改几十个文件
@@ -805,7 +864,7 @@ AOP 通过**横向抽取**解决这些问题。
 ## AOP 核心术语
 
 | 术语 | 含义 |
-|------|------|
+| ------ | ------ |
 | **切面（Aspect）** | 封装横切关注点的类（如 `LoggingAspect`） |
 | **连接点（Join Point）** | 程序执行中可以被拦截的点（通常是方法执行） |
 | **通知（Advice）** | 切面在连接点处执行的具体动作（如 `@Before`、`@After`） |
@@ -817,7 +876,7 @@ AOP 通过**横向抽取**解决这些问题。
 ## Spring AOP 的通知类型
 
 | 类型 | 注解 | 执行时机 |
-|------|------|----------|
+| ------ | ------ | ---------- |
 | 前置通知 | `@Before` | 目标方法执行前 |
 | 后置通知（返回） | `@AfterReturning` | 目标方法正常返回后 |
 | 后置通知（异常） | `@AfterThrowing` | 目标方法抛异常后 |
@@ -876,30 +935,36 @@ Spring 生态目前包含 **22 个主要活跃项目**，每个项目都有独�
 - 提供 **Web MVC 模块**：基于 `DispatcherServlet` 构建 Web 应用和 REST API。
 - 提供 **WebFlux 模块**（Spring 5+）：支持响应式编程（非阻塞、高并发）。
 
-###  Spring Boot（加速器和脚手架）
+### Spring Boot（加速器和脚手架）
 
 **为什么出现？**
+
 - 随着 Spring 项目规模扩大，XML 配置繁琐、第三方框架整合复杂、依赖管理混乱、需手动部署到外部 Tomcat 等问题暴露出来。2013 年，Spring Boot 项目正式启动来解决这些痛点。
 
 **是什么？**
+
 - Spring Boot **不是**Spring 的替代品，而是 **Spring 的"加速器"和"体验优化器"**。它在 Spring Framework 之上，通过"约定优于配置"的理念，大幅简化应用的搭建和开发。
 
 **用来干什么？**
+
 - **自动配置**：根据 classpath 中的依赖自动配置 Bean、数据源等，XML 基本消失。
 - **起步依赖（Starter）**：通过一个依赖引入某技术栈所需的所有库，比如 `spring-boot-starter-web` 直接引入 Spring MVC + 内嵌 Tomcat。
 - **内嵌 Web 服务器**：支持 Tomcat、Jetty、Undertow 等，打包成 jar 直接运行，无需部署 WAR。
 - **生产级监控**：通过 Actuator 模块轻松监控应用健康状态、指标等。
 - **微服务首选**：成为构建微服务和云原生应用的事实标准。
 
-###  Spring Cloud（微服务全家桶）
+### Spring Cloud（微服务全家桶）
 
 **为什么出现？**
+
 - 微服务架构将单体应用拆分为多个独立部署的服务，但带来了服务发现、配置统一管理、负载均衡、熔断等分布式系统的复杂问题，需要一套统一解决方案来应对这些挑战。
 
 **是什么？**
+
 - Spring Cloud 是一套基于 Spring Boot 的 **微服务架构解决方案集**，整合了 Netflix OSS、Alibaba 等开源组件，提供了一站式的分布式系统开发工具链。
 
 **用来干什么？**
+
 - **服务注册与发现**（Eureka / Nacos）：让服务自动找到彼此，无需硬编码 IP。
 - **配置中心**（Spring Cloud Config / Nacos）：集中管理所有服务的配置文件，支持动态刷新。
 - **负载均衡**（Ribbon / Spring Cloud LoadBalancer）：将请求均衡分发到多个服务实例。
@@ -910,15 +975,18 @@ Spring 生态目前包含 **22 个主要活跃项目**，每个项目都有独�
 
 ---
 
-###  Spring Data（数据库访问统一层）
+### Spring Data（数据库访问统一层）
 
 **为什么出现？**
+
 - 不同的数据库（MySQL、Redis、MongoDB 等）访问方式差异大，开发者需要为每种数据库学习不同的 API、编写大量重复的数据访问代码（CRUD、分页、排序等）。
 
 **是什么？**
+
 - Spring Data 是一个 **伞项目**，它是一套子项目的集合，为数据访问提供 **统一、一致的编程模型**（但各数据库底层保留自己的特性）。
 
 **用来干什么？**
+
 - **统一 Repository 模式**：无论操作什么数据库，都使用几乎相同的接口（如 `CrudRepository`）完成增删改查。
 - **方法名自动派生查询**：只需定义接口方法名（如 `findByNameAndAge`），Spring Data 自动生成查询语句。
 - **覆盖主流数据库**：Spring Data JPA（关系数据库）、Spring Data Redis（键值存储）、Spring Data MongoDB（文档数据库）、Spring Data for Apache Cassandra 等。
@@ -926,19 +994,22 @@ Spring 生态目前包含 **22 个主要活跃项目**，每个项目都有独�
 ### Spring Security（安全防护盾）
 
 **为什么出现？**
+
 - 几乎所有 Web 应用都需要认证（你是谁）和授权（你能做什么）功能，但手写一套安全体系不仅代码重复严重，还容易产生 CSRF、SQL 注入等漏洞。
 
 **是什么？**
+
 - Spring Security 是一个功能全面、高度可定制的安全框架，基于 Servlet 过滤器链（Filter Chain）架构，为 Spring 应用提供全方位的认证、授权和攻击防护。
 
 **用来干什么？**
+
 - **认证（Authentication）**：支持表单登录、HTTP Basic、OAuth 2.0、JWT、LDAP、CAS 等多种认证方式。
 - **授权（Authorization）**：URL 级授权（如 `/admin/**` 限管理员）、方法级授权（如 `@PreAuthorize` 注解）、RBAC 权限模型支持。
 - **攻击防护**：自动防御 CSRF、XSS、点击劫持等常见 Web 攻击。
 - **生态适配**：完美适配单体应用、前后端分离架构、OAuth2 资源服务器等多种场景。
 
 | 项目 | 层级定位 | 一句话核心职责 | 主要解决什么问题 |
-|------|---------|---------------|-----------------|
+| ------ | --------- | --------------- | ----------------- |
 | Spring Framework | 地基（底层核心） | 提供 IoC（控制反转）容器和 AOP（面向切面编程）基础能力 | 对象管理、事务、Web MVC 等基础功能 |
 | Spring Boot | 速建层（脚手架构件） | "约定优于配置"，开箱即用 | 简化 Spring 应用的搭建、配置和部署 |
 | Spring Cloud | 分布式层（微服务全家桶） | 分布式系统通用模式解决方案 | 服务发现、配置中心、网关、熔断、负载均衡等 |
@@ -953,7 +1024,7 @@ Spring 生态目前包含 **22 个主要活跃项目**，每个项目都有独�
 在 MyBatis 出现之前，Java 开发者主要通过原生 **JDBC** 直接操作数据库，但这种方式在稍具规模的项目中会暴露很多问题：
 
 | 痛点 | 具体问题 |
-|------|----------|
+| ------ | ---------- |
 | **代码重复** | 每次操作都需要手动获取连接、创建 Statement、处理异常、关闭资源，模板代码充斥业务逻辑 |
 | **SQL 与代码强耦合** | SQL 语句以字符串形式硬编码在 Java 代码中，难以维护和调试 |
 | **参数设置繁琐** | 需要手动为 PreparedStatement 的占位符逐个设置参数（`ps.setInt(1, id)`），容易出错 |
@@ -999,23 +1070,23 @@ if (rs.next()) {
 User getUserById(int id);
 ```
 
-##  精细化 SQL 控制
+## 精细化 SQL 控制
 
 MyBatis 允许开发者**完全掌控 SQL 语句**，这是它区别于 JPA/Hibernate 的最大特点。
 
 | 能力 | 说明 |
-|------|------|
+| ------ | ------ |
 | **多表关联优化** | 手动控制 JOIN 策略，在订单查询场景中，通过 `LEFT JOIN` 实现关联查询，比 JPA 的默认策略更高效 |
 | **存储过程调用** | 直接调用数据库存储过程，如 MySQL 的 `CALL sp_get_user_data(?)` |
 | **数据库特性利用** | 充分利用数据库特定语法，如 PostgreSQL 的窗口函数 `ROW_NUMBER()` |
 | **SQL 调优空间** | 针对复杂查询，可以精准控制索引使用和查询计划优化 |
 
-###  强大的动态 SQL
+### 强大的动态 SQL
 
 MyBatis 通过丰富的 XML 标签体系，让开发者可以用声明式的方式构建动态查询，完全避免了 Java 代码中手动拼接 SQL 的繁琐与安全隐患。
 
 | 标签 | 作用 |
-|------|------|
+| ------ | ------ |
 | `<if>` | 条件判断 |
 | `<choose>/<when>/<otherwise>` | 多条件分支选择 |
 | `<where>` | 智能处理 WHERE 子句，自动去除多余 AND/OR |
@@ -1023,6 +1094,7 @@ MyBatis 通过丰富的 XML 标签体系，让开发者可以用声明式的方�
 | `<foreach>` | 遍历集合并入 |
 
 **典型示例：多条件动态查询**
+
 ```xml
 <select id="findActiveUsers" resultType="User">
     SELECT * FROM users
@@ -1036,6 +1108,7 @@ MyBatis 通过丰富的 XML 标签体系，让开发者可以用声明式的方�
     </where>
 </select>
 ```
+
 以上代码会根据传入参数的有无，自动生成包含不同条件的 SQL 语句，大幅提升复用性和灵活性。
 
 ## 灵活的映射体系
@@ -1080,11 +1153,12 @@ MyBatis 的执行流程遵循清晰的步骤顺序，核心是动态代理技术
 6. **关闭会话**：释放数据库连接，归还至连接池
 
 ## MyBatis-Plus
+
 MyBatis-Plus , 它在不改变 MyBatis 核心能力的前提下，通过封装大量高频操作，让开发者能以更低的成本、更优雅的代码完成数据访问。
 
 | 特性 | MyBatis | MyBatis-Plus |
 | --- | --- | --- |
-| **CRUD 操作** | 需要在 XML 或注解中手写SQL      | 继承 `BaseMapper<T>`，**零 SQL** 实现 |
+| **CRUD 操作** | 需要在 XML 或注解中手写SQL | 继承 `BaseMapper<T>`，**零 SQL** 实现 |
 | **条件构造器** | 手动拼接 SQL 字符串，繁琐且易错 | 提供 **Lambda 表达式**构建条件，优雅且安全 |
 | **分页查询** | **手动**写 SQL `limit` 子句并计算偏移量 | **内置插件**，只需传入页码和页大小即可 |
 | **复杂查询支持** | 灵活编写 动态 SQL，可控性极高 | 在原生 MyBatis 基础上增强，复杂场景**无缝复用**原有能力 |
@@ -1095,6 +1169,7 @@ MyBatis-Plus , 它在不改变 MyBatis 核心能力的前提下，通过封装�
 后面还有redis, 消息队列，nginx， netty网络编程，微服务的话题, 不多介绍了
 
 # personal view
+
 java作为一种很规范化的语言，在工业界是很稳定的，大概也是收欢迎的重要原因。
 
 各种库，产品都是市场这么多年筛选下来的, 看起来多，其实感觉就很行。 在各种框架的帮助下开发也更简单了，算是理解石山代码的现代软件了。
