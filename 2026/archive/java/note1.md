@@ -81,7 +81,7 @@ title: java note
 
 jar包实际上就是一个zip格式的压缩文件，而jar包相当于目录。
 
-个人感觉应该就是src目录和bin目录的下面的目录结构打包成jar包就好了，但是一般使用管理构建工具，如`Maven`
+一般使用管理构建工具，如`Maven`
 
 ## Module
 

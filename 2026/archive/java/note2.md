@@ -41,7 +41,8 @@ instance = new Singleton(); // instance是volatile变量
 在X86处理器下查看汇编的指令有volatile变量修饰的共享变量进行写操作的时候会多出第二行汇编代码
 
 ```asm
-0x01a3de1d: movb $0×0,0×1104800(%esi);0x01a3de24: lock addl $0×0,(%esp);
+0x01a3de1d: movb $0×0,0×1104800(%esi);
+0x01a3de24: lock addl $0×0,(%esp);
 ```
 
 Lock前缀的指令在多核处理器下会引发了两件事情

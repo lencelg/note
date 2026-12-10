@@ -550,3 +550,137 @@ int strStr(string haystack, string needle) {
     return haystack.find(needle);
 }
 ````
+
+## 392. 判断子序列
+
+````cpp
+bool isSubsequence(string s, string t) {
+    int l = 0; 
+    for(int i = 0; i < t.size(); i++){
+        if(l == s.size()) return true;
+        if(s[l] == t[i]) l++;
+    }
+    return l == s.size();
+}
+````
+
+## 167. 两数之和 II - 输入有序数组
+
+- 二分
+- 双指针
+
+````cpp
+vector<int> twoSum(vector<int>& numbers, int target) {
+    for(int i = 0; i < numbers.size(); i++){
+        int idx = upper_bound(numbers.begin(), numbers.end(),
+                            target - numbers[i]) - numbers.begin() - 1;
+        if(idx < numbers.size() && numbers[idx] == target - numbers[i]) 
+            return {i + 1, idx + 1};
+    } 
+    return {1, 2};
+}
+
+vector<int> twoSum(vector<int>& numbers, int target) {
+    int l = 0, r = numbers.size() - 1;
+    while(l < r){
+        int sum = numbers[l] + numbers[r];
+        if(sum == target) return {l + 1, r + 1};
+        else if(sum < target) l++;
+        else r--;
+    }
+    return {1, 2};
+}
+````
+
+## 209. 长度最小的子数组
+
+- 不定长滑动窗口(O(n))
+- 前缀和 + 二分(n log(n))
+
+````cpp
+int minSubArrayLen(int target, vector<int>& nums) {
+    int ans = INT_MAX; 
+    int l = 0;
+    int sum = 0;
+    for(int r = 0; r < nums.size(); r++){
+        sum += nums[r];
+        if(sum < target) continue;
+        
+        while(sum >= target)
+        {
+            sum -= nums[l];
+            l++;
+        }
+        ans = min(ans, r - l + 2);
+    }
+    return ans == INT_MAX ? 0 : ans;
+}
+````
+
+## 3. 无重复字符的最长子串
+
+不定长滑动窗口
+
+````cpp
+int lengthOfLongestSubstring(string s) {
+    int cnt[256] = {0};
+    int ans = 0, l = 0;
+    for(int r = 0; r < s.size(); ++r){
+        cnt[s[r]]++; 
+        if(cnt[s[r]] == 2)
+        {
+            while(s[l] != s[r])
+            {
+                cnt[s[l]]--;
+                l++;
+            }
+            cnt[s[l]]--;
+            l++;
+        }
+        ans = max(ans, r - l + 1);
+    }
+    return ans;
+}
+````
+
+## 120. 三角形最小路径和
+
+````cpp
+int minimumTotal(vector<vector<int>>& triangle) {
+    int n = triangle.size();
+    vector<vector<int>> dp(n);
+    for(int i = 0; i < n; i++)
+        dp[i] = vector<int>(i + 1, 0);
+
+    dp[0][0] = triangle[0][0];
+    for(int i = 1; i < n; i++){
+        dp[i][0] = dp[i - 1][0] + triangle[i][0];
+        dp[i][i] = dp[i - 1][i - 1] + triangle[i][i];
+        for(int j = 1; j < i; j++){
+            dp[i][j] = triangle[i][j] + min(dp[i - 1][j], dp[i - 1][j - 1]);
+        }
+    }
+
+    int ans = INT_MAX;
+    for(int i = 0; i < n; i++){
+        ans = min(ans, dp[n - 1][i]);
+    }
+    return ans;
+}
+````
+
+空间优化：
+
+````cpp
+int minimumTotal(vector<vector<int>>& triangle) {
+    int n = triangle.size();
+    vector<int> f = triangle[n - 1]; 
+    
+    for (int i = n - 2; i >= 0; i--) {
+        for (int j = 0; j <= i; j++) {
+            f[j] = min(f[j], f[j + 1]) + triangle[i][j];
+        }
+    }
+    return f[0];
+}
+````
