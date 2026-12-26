@@ -5,22 +5,23 @@ title: java的并发编程艺术笔记
 
 - [并发编程的挑战](#并发编程的挑战)
 - [Java并发机制的底层实现原理](#java并发机制的底层实现原理)
-	- [volatile](#volatile)
-	- [synchronized](#synchronized)
-	- [java 对象头](#java-对象头)
-	- [atomic operation](#atomic-operation)
-	- [循环CAS](#循环cas)
-	- [锁](#锁)
+  - [volatile](#volatile)
+  - [synchronized](#synchronized)
+  - [java 对象头](#java-对象头)
+  - [atomic operation](#atomic-operation)
+  - [循环CAS](#循环cas)
+  - [锁](#锁)
 - [java 内存模型](#java-内存模型)
-	- [volatile 的内存语义](#volatile-的内存语义)
-	- [锁](#锁-1)
+  - [volatile 的内存语义](#volatile-的内存语义)
+  - [锁](#锁-1)
 - [java并发编程基础](#java并发编程基础)
 
-
 # 并发编程的挑战
+
 并发存在线程的切换，切换时有代价的，所以任务的颗粒度很重要，**并发** 的程序执行时间不一定比 **串行**
 
 减少上下文切换的方法有无锁并发编程、CAS算法、使用最少线程和使用协程。
+
 - **无锁并发编程**: 多线程竞争锁时，会引起上下文切换，所以多线程处理数据时，可以用一些办法来避免使用锁，如将数据的ID按照Hash算法取模分段，不同的线程处理不同段的数据。
 - **CAS算法**: Java的Atomic包使用CAS算法来更新数据，而不需要加锁。
 - **使用最少线程**: 避免创建不需要的线程，比如任务很少，但是创建了很多线程来处理，这样会造成大量线程都处于等待状态。
@@ -31,6 +32,7 @@ title: java的并发编程艺术笔记
 ## volatile
 
 `volatile`是 Java 中的一种轻量级同步机制，主要用于修饰变量, 保证了**可见性**和**有序性**，但不保证**原子性**。
+
 - **可见性**: 一个线程对 `volatile` 变量的修改，会立即被写入主内存，其他线程读取时总是看到最新的值（不会被 CPU 缓存或编译器优化导致线程间不可见）。
 - **禁止指令重排序**: 编译器和处理器不会对 `volatile` 变量的读写操作进行重排序，从而保证代码执行顺序与程序顺序一致。
 
@@ -46,12 +48,14 @@ instance = new Singleton(); // instance是volatile变量
 ```
 
 Lock前缀的指令在多核处理器下会引发了两件事情
+
 - 将当前处理器缓存行的数据写回到系统内存。
 - 这个写回内存的操作会使在其他CPU里缓存了该内存地址的数据无效。
 
 ## synchronized
 
 Java中的每一个对象都可以作为锁。具体表现为以下3种形式。
+
 - 对于普通同步方法，锁是当前实例对象。
 - 对于静态同步方法，锁是当前类的Class对象。
 - 对于同步方法块，锁是Synchonized括号里配置的对象。
@@ -67,6 +71,7 @@ JVM基于**进入和退出Monitor对象**来实现方法同步和代码块同步
 线程执行到`monitorenter`指令时，将会尝试获取对象所对应的`monitor`的所有权，即尝试获得对象的锁。
 
 ## java 对象头
+
 在 64 位 JVM 中，普通 Java 对象的对象头由两部分组成：
 
 - **Mark Word**（标记字段）：8 字节（32 位 JVM 为 4 字节）
@@ -114,21 +119,25 @@ Mark Word 是一个多用途的数据结构，根据对象的状态（无锁、�
 > 使用CAS竞争锁；如果设置了，则尝试使用CAS将对象头的偏向锁指向当前线程。
 
 ## atomic operation
+
 32位IA-32处理器使用基于对缓存加锁或总线加锁的方式来实现多处理器之间的原子操作。
+
 1. 通过总线锁保证原子性: 是使用处理器提供的一个LOCK＃信号，当一个处理器在总线上输出此信号时，其他处理器的请求将被阻塞住，那么该处理器可以独占共享内存。
 2. 通过缓存锁定来保证原子性: 频繁使用的内存会缓存在处理器的L1、L2和L3高速缓存里，那么原子操作就可以直接在处理器内部缓存中进行，并不需要声明总线锁.
 
 两种情况下处理器不会使用缓存锁定
+
 1. 操作的数据不能被缓存在处理器内部，或操作的数据跨多个缓存行（cache line）时，则处理器会调用总线锁定。
 2. 有些处理器不支持缓存锁定。
 
 ## 循环CAS
+
 CAS全称**Compare-and-Swap（比较并交换）**，JVM中的CAS操作是依赖处理器提供的cmpxchg指令完成的，CAS指令中有3个操作数，分别是内存位置V、旧的预期值A和新值B
 
 当CAS指令执行时，当且仅当内存位置V符合旧预期值时A时，处理器才会用新值B去更新V的值，否则就不执行更新，但是无论是否更新V，都会返回V的旧值，该操作过程就是一个原子操作
 
 **CAS实现原子操作的三大问题**
- 
+
 **1、ABA问题**：初次读取内存旧值时是A，再次检查之前这段期间，如果内存位置的值发生过从A变成B再变回A的过程，我们就会错误的检查到旧值还是A，认为没有发生变化，其实已经发生过A-B-A得变化，这就是CAS操作的ABA问题
 
 解决方法：使用版本号，即1A-2B-3A，这样就会发现1A到3A的变化，不存在ABA变化无感知问题，JDK的atomic包中提供一个带有标记的原子引用类AtomicStampedReference来解决ABA问题
@@ -138,6 +147,7 @@ CAS全称**Compare-and-Swap（比较并交换）**，JVM中的CAS操作是依赖
 **3、只能保证一个共享变量的原子操作**：当对一个共享变量执行操作时，可以使用循环CAS来保证原子操作，但是多个共享变量操作时，就无法保证了
 
 解决方法：
+
 - 将多个变量组合成一个共享变量，jdk提供了AtomicReference类来保证引用对象之间的原子性，那么就可以把多个变量放在一个对象里来进行CAS操作
 - 使用锁
 
@@ -168,24 +178,25 @@ graph LR
 ```
 
 ## volatile 的内存语义
+
 一个volatile变量的单个读/写操作，与一个普通变量的读/写操作都 是使用同一个锁来同步，它们之间的执行效果相同。
 
 ```java
 public class VolatileFeaturesExample {
 
-	volatile long vl = 0L;
+ volatile long vl = 0L;
 
-	public void set(long l) {
-		vl = l;
-	}
+ public void set(long l) {
+  vl = l;
+ }
 
-	public void getAndIncrement() {
-		vl++;// 复合（多个）volatile变量的读/写
-	}
+ public void getAndIncrement() {
+  vl++;// 复合（多个）volatile变量的读/写
+ }
 
-	public long get() {
-		return vl;// 单个volatile变量的读
-	}
+ public long get() {
+  return vl;// 单个volatile变量的读
+ }
 
 }
 ```
@@ -194,32 +205,35 @@ public class VolatileFeaturesExample {
 
 ```java
 class VolatileFeaturesExample1 {
-	long vl = 0L;
+ long vl = 0L;
 
-	public synchronized void set(long l) {
-		vl = l;
-	}
+ public synchronized void set(long l) {
+  vl = l;
+ }
 
-	public synchronized long get() {
-		return vl;
-	}
+ public synchronized long get() {
+  return vl;
+ }
 
-	public void getAndIncrement() {
-		long temp = get();
-		temp += 1L;
-		set(temp);
+ public void getAndIncrement() {
+  long temp = get();
+  temp += 1L;
+  set(temp);
 
-	}
+ }
 }
 ```
+
 锁的**happens-before规则**保证释放锁和获取锁的两个线程之间的内存可见性.
 
 volatile的内存语义
+
 - 线程A写一个volatile变量，实质上是线程A向接下来将要读这个volatile变量的某个线程发出了（其对共享变量所做修改的）消息。
 - 线程B读一个volatile变量，实质上是线程B接收了之前某个线程发出的（在写这个volatile变量之前对共享变量所做修改的）消息。
 - 线程A写一个volatile变量，随后线程B读这个volatile变量，这个过程实质上是线程A通过主内存向线程B发送消息。
 
 JMM实现volatile写/读的内存语义: 前面提到重排序，通过设置障碍来设置正确的执行顺序
+
 - 在每个volatile写操作的前面插入一个StoreStore屏障。
 - 在每个volatile写操作的后面插入一个StoreLoad屏障。
 - 在每个volatile读操作的后面插入一个LoadLoad屏障。
@@ -228,6 +242,7 @@ JMM实现volatile写/读的内存语义: 前面提到重排序，通过设置障
 上面的实现并不现实，不同平台可以进行不同的优化
 
 ## 锁
+
 锁除了让临界区互斥执行外，还可以让释放锁的线程向获取同一个锁的线程发送消息。
 
 当线程A释放锁时，JMM会把该线程对应的本地内存中的共享变量刷新到主内存中
@@ -235,6 +250,7 @@ JMM实现volatile写/读的内存语义: 前面提到重排序，通过设置障
 而线程B获取锁，JMM会把其对应内存置为无效，从而使被监视器保护的临界区代码必须要从主内存去读取共享变量
 
 # java并发编程基础
+
 Java程序天生就是多线程程序
 
 现代操作系统基本采用**时分**的形式调度运行的线程，操作系统会分出一个个时间片，线程会分配到若干时间片，当线程的时间片用完了就会发生线程调度，并等待着下次分配。

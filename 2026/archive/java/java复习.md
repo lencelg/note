@@ -27,21 +27,21 @@ java 注释可以可以用于自动生成文档，方便其他人阅读和使用
 ````java
 /**
  * 这是一个简单的Java HelloWorld程序。
- * 
+ *
  * @author ：张三
  * @version ：1.0
  */
 public class HelloWorld {
-  
+
   /**
    * 这是主方法，用于将消息“Hello, World!”输出到控制台。
-   * 
+   *
    * @param args 未使用的命令行参数。
    */
   public static void main(String[] args) {
     System.out.println("Hello, World!");
   }
-  
+
 }
 ````
 
@@ -264,10 +264,10 @@ public static Integer valueOf(int i) {
     // 如果数值在 -128 到 127 之间（默认情况下）
     if (i >= IntegerCache.low && i <= IntegerCache.high)
         // 直接从缓存数组里掏出已经建好的对象返回
-        return IntegerCache.cache[i + (-IntegerCache.low)]; 
-    
+        return IntegerCache.cache[i + (-IntegerCache.low)];
+
     // 否则，new 一个新对象
-    return new Integer(i); 
+    return new Integer(i);
 }
 ````
 
@@ -306,7 +306,7 @@ System类提供了标准输入流、标准输出流和标准错误输出流，�
 
 ````java
 public enum Season {
-    SPRING, SUMMER, AUTUMN, WINTER; 
+    SPRING, SUMMER, AUTUMN, WINTER;
 }
 ````
 
@@ -387,7 +387,7 @@ public class Main {
         // 2. 将任务作为参数传给 Thread
         Thread t1 = new Thread(task, "自定义线程名");
         t1.start();
-        
+
         // 也可以用 Lambda 表达式简化：
         // new Thread(() -> System.out.println("Lambda线程")).start();
     }
@@ -421,10 +421,10 @@ public class Main {
         new Thread(futureTask).start();
 
         System.out.println("主线程继续做别的事...");
-        
+
         // 4. 获取结果 (futureTask.get() 会阻塞，直到线程执行完毕并返回结果)
-        Integer result = futureTask.get(); 
-        System.out.println("获取到计算结果: " + result); 
+        Integer result = futureTask.get();
+        System.out.println("获取到计算结果: " + result);
     }
 }
 ```
@@ -450,7 +450,7 @@ public class Main {
         for (int i = 1; i <= 5; i++) {
             final int taskId = i;
             pool.submit(() -> {
-                System.out.println("任务 " + taskId + " 在 " + 
+                System.out.println("任务 " + taskId + " 在 " +
                 Thread.currentThread().getName() + " 执行");
             });
         }
@@ -484,7 +484,7 @@ public static synchronized UnsafeSingleton getInstance() { ... }
 public class SafeSingleton {
     // volatile 防止指令重排
     private static volatile SafeSingleton instance;
-    
+
     private SafeSingleton() {}
 
     public static SafeSingleton getInstance() {
@@ -507,13 +507,13 @@ public class SafeSingleton {
 ```java
 public class HolderSingleton {
     private HolderSingleton() {}
-    
+
     // 静态内部类在 HolderSingleton 被加载时不会立刻初始化
     // 只有第一次调用 getInstance() 时，JVM 才会去加载内部类，且类加载过程是绝对加锁、线程安全的
     private static class InstanceHolder {
         private static final HolderSingleton INSTANCE = new HolderSingleton();
     }
-    
+
     public static HolderSingleton getInstance() {
         return InstanceHolder.INSTANCE;
     }
@@ -1687,3 +1687,86 @@ REQUIRED 是 `@Transactional` 的默认传播机制
 - 物理事务（Physical Transaction）：数据库实际执行的事务。
 
 自调用是普通的java方法调用，会越过Spring AOP 代理，还会影响rollback-only
+
+### 事务回滚规则（Rollback Rules）
+
+Spring 默认的 @Transactional 回滚规则：
+
+| 异常类型 | 示例 | 默认行为 |
+| :--- | :--- | :--- |
+| RuntimeException | IllegalStateException | 回滚 |
+| RuntimeException | NullPointerException | 回滚 |
+| RuntimeException | DataIntegrityViolationException | 回滚 |
+| Error | AssertionError | 回滚 |
+| Checked Exception | IOException | 不触发回滚 |
+| Checked Exception | SQLException | 不触发回滚 |
+| Checked Exception | 自定义受检业务异常 | 不触发回滚 |
+
+## lab13: concurrency
+
+### Spring AOP 代理与方法锁的执行顺序
+
+实例锁与类锁
+
+| 写法 | 锁对象 |
+| :--- | :--- |
+| `public synchronized void run()` | 当前实例 `this` |
+| `public static synchronized void run()` | 当前类的 Class 对象 |
+| `synchronized(this)` | 当前实例 |
+| `synchronized(Course.class)` | Course 的 Class 对象 |
+| `synchronized(lock)` | 指定对象 |
+
+下面是一段简化的事务代理伪代码：
+
+```java
+public Object invoke() {
+    beginTransaction();
+
+    try {
+        Object result = target.enroll();
+
+        commitTransaction();
+
+        return result;
+    } catch (RuntimeException e) {
+        rollbackTransaction();
+        throw e;
+    }
+}
+```
+
+而真正的方法锁位于：`target.enroll();`
+
+| 顺序 | 操作 | 是否持有方法锁 |
+| :--- | :--- | :--- |
+| 1 | 进入 Spring 事务代理 | 否 |
+| 2 | 开启事务 | 否 |
+| 3 | 获取 synchronized 锁 | 是 |
+| 4 | 查询数据库 | 是 |
+| 5 | 检查容量 | 是 |
+| 6 | 修改实体 | 是 |
+| 7 | Service 目标方法返回并释放锁 | 否 |
+| 8 | 事务提交阶段可能执行 Flush | 否 |
+| 9 | Commit | 否 |
+| 10 | 代理返回调用方 | 否 |
+
+关键在于第 7～9 步，Java 方法锁已经释放，但数据库事务可能尚未提交。
+
+存在如下执行窗口：
+
+| 时间 | 线程 A | 线程 B |
+| :--- | :--- | :--- |
+| T1 | 开启事务 | |
+| T2 | 获得方法锁 | |
+| T3 | 读取人数 29 | |
+| T4 | 修改为 30 | 开启事务 |
+| T5 | 释放方法锁 | 等待方法锁 |
+| T6 | 尚未提交 | 获得方法锁 |
+| T7 | | 可能读取旧人数 29 |
+| T8 | 提交事务 | 继续执行业务 |
+
+最终是否发生覆盖，还取决于数据库的隔离与锁机制，方法锁本身没有覆盖完整事务。
+
+### JPA 乐观锁（Optimistic Locking）
+
+乐观锁假设并发冲突相对较少，允许多个事务同时读取数据，在更新时检查数据是否已经被其他事务修改。
