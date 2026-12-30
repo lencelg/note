@@ -1,6 +1,6 @@
 附：一开始其实是想跟着《spring实战（第六版）》学的，但是这本书 基于Spring 5.3 与 Spring Boot 2.4 技术栈编写，很多过时了，只适合理解核心思想
 
-下面的笔记来自大模型和spring官方文档学习
+下面的笔记来自大模型和spring Boot 4.2官方文档学习
 
 # Start
 
@@ -576,3 +576,109 @@ file to your classpath or by setting the `spring.banner.location` property to th
 location of such a file.
 
 If the file has an encoding other than UTF-8, you can set `spring.banner.charset`.
+
+## Other features
+
+下面是另外的一些特性，作为简单了解
+
+Spring应用启动顺序：
+
+1. `ApplicationStartingEvent`：刚开始，监听器/初始化器已注册
+2. `ApplicationEnvironmentPreparedEvent`：`Environment` 准备好，但上下文未创建
+3. `ApplicationContextInitializedEvent`：上下文已准备，初始化器已执行，Bean 定义未加载
+4. `ApplicationPreparedEvent`：Bean 定义已加载，刷新未开始
+5. `ApplicationStartedEvent`：上下文刷新完，Runner 还没跑
+6. `AvailabilityChangeEvent`（`LivenessState.CORRECT`）：应用视为存活
+7. `ApplicationReadyEvent`：所有 Runner 执行完
+8. `AvailabilityChangeEvent`（`ReadinessState.ACCEPTING_TRAFFIC`）：开始接流量
+9. `ApplicationFailedEvent`：启动异常
+
+- **Availability / Kubernetes 探针**：
+  - **Liveness**：内部状态是否还能工作或自恢复。上下文刷新成功即 live
+  - **Readiness**：是否可以接流量
+  - 可注入 `ApplicationAvailability` 读取状态、监听变化或主动更新状态，Actuator 也提供对应健康端点组。
+- **Admin Features**：`spring.application.admin.enabled=true`
+暴露 `SpringApplicationAdminMXBean` 到 `MBeanServer`，可用于远程管理或服务包装器
+- **Startup Tracking**：配置 `ApplicationStartup`（如
+`BufferingApplicationStartup` 或 JFR 的 `FlightRecorderApplicationStartup`），用 `StartupStep`
+记录启动各阶段耗时，便于性能分析；Actuator 可暴露 `startup` 端点输出 JSON。
+- **虚拟线程**：设置 `spring.threads.virtual.enabled=true`。
+虚拟线程可能降低吞吐；启用后线程池配置属性失效，因为虚拟线程运行在 JVM 全局平台线程池上。
+虚拟线程是守护线程，可能导致 `@Scheduled` 等无法保住 JVM 进程，建议设 `spring.main.keep-alive=true`。
+
+`SpringApplication` 根据 classpath 自动选择上下文类型：
+
+- 有 Spring MVC → `AnnotationConfigServletWebServerApplicationContext`
+- 无 MVC、有 Spring WebFlux → `AnnotationConfigReactiveWebServerApplicationContext`
+- 都没有 → `AnnotationConfigApplicationContext`（非 Web 应用）
+
+## Profiles
+
+Spring Profiles（配置文件）的核心作用，是*将应用配置按环境（如开发、测试、生产）进行隔离*
+
+`@Profile` 注解可以放在 `@Component`、`@Configuration` 或
+`@ConfigurationProperties` 类上，*限定该类只在指定的 Profile 激活时才被加载*。
+
+```java
+@Configuration(proxyBeanMethods = false)
+@Profile("production")
+public class ProductionConfiguration {
+    // 只在 production 环境生效的 Bean
+}
+```
+
+通过 `spring.profiles.active` 属性指定当前激活的 Profile，设置方式与其他外部化配置相同：
+
+```properties
+# application.properties
+spring.profiles.active=dev,hsqldb
+```
+
+```yaml
+# application.yaml
+spring:
+  profiles:
+    active: "dev,hsqldb"
+```
+
+当 Profile 划分得太细可以使用Profile Group 把多个 Profile 打包成一个*逻辑名称*：
+
+```properties
+spring.profiles.group.production[0]=proddb
+spring.profiles.group.production[1]=prodmq
+```
+
+除了 `@Profile` 注解，配置本身也可以按 Profile 分离：
+`application-{profile}.properties`（或 YAML）这类 Profile 特定的文件会自动被加载，
+且**优先级高于**非特定的 `application.properties`
+
+## Logging
+
+Spring Boot 对所有内部日志记录都使用 Commons Logging，但底层日志实现保持开放并针对
+Java Util Logging、Log4j2 和 Logback 提供了默认配置。
+
+默认情况下使用 Logback 进行日志记录
+
+当调试模式启用时，会配置选定的核心日志记录器（嵌入式容器、Hibernate 和 Spring Boot），以输出更多信息。
+启用调试模式并不会以 `DEBUG` 级别记录所有消息。
+
+如果终端支持 ANSI，则会使用彩色输出来提高可读性，可以在`spring.output.ansi.enabled`中进行设置
+
+默认情况下，Spring Boot 仅向控制台输出日志，且不写入日志文件。
+
+于是要想得到一个日志文件，我们还需要配置 `logging.file.name` 或 `logging.file.path`，`logging.file.name`的优先级高于`path`
+
+所有支持的日志记录系统都可以在 Spring 中通过设置 `logger` 级别来实现：
+
+使用 `logging.level.<logger-name>=<level>` ，
+其中 `level` 为 TRACE、DEBUG、INFO、WARN、ERROR、FATAL 或 OFF 之一。
+`root logger` 可以通过使用 `logging.level.root` 进行配置。
+
+## Internationlization
+
+Spring Boot 支持本地化消息，以便你的应用程序能够满足具有不同语言偏好的用户。
+默认情况下，Spring Boot 会在类路径的根目录下查找是否存在 `messages` 资源包。
+
+# Other
+
+后面的几部分感觉得实战才能有更多的体会，现在看文档没什么感觉，目前先跳过
