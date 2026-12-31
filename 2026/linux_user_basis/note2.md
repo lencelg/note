@@ -20,6 +20,7 @@ linux kernal
 ![](./img/file%20system)
 
 linux desktop environment<br>
+
 * X windows software
   * X.org(old, stable)
   * wayland(new, fast, secure)
@@ -35,6 +36,7 @@ linux distro
 * specific usage linux distro
 
 cli interface
+
 * tty(teletypewriter)
 * use terminal emulator to access cli
 
@@ -43,6 +45,7 @@ some other notation<br>
 > ![](./img/system%20filr)
 
 shell trick
+
 * wildcard(metacharacter wildcard)
   * \? : match any sigle character
   * \* : match zero or more characters
@@ -84,6 +87,7 @@ shell trick
 ## Link
 
 inode: identity to file, diferent file has different inode
+
 * Hard Link
   * just like a reference to a file(same inode)
 
@@ -97,6 +101,7 @@ inode: identity to file, diferent file has different inode
       1415016 -rw-rw-r--. 2 christine christine 0 Feb 29 17:26 hlink_test_one
       1415016 -rw-rw-r--. 2 christine christine 0 Feb 29 17:26 test_one
       ```
+
 * Symbolic Link
   * just like a pointer to a file(different inode)
   * use ln -s command
@@ -619,10 +624,10 @@ d: use for deleting line
 
 |flag|desrciption|
 |---|---|
-number|指明新文本将替换行中的第几处匹配。
- g|指明新文本将替换行中所有的匹配。
- p|指明打印出替换后的行。
- w file|将替换的结果写入文件。
+|number|指明新文本将替换行中的第几处匹配。
+|g|指明新文本将替换行中所有的匹配。
+|p|指明打印出替换后的行。
+|w file|将替换的结果写入文件。
 
  ---
 
@@ -771,10 +776,10 @@ always use {}
 
 |variable|description|
 |---|---|
-$0|代表整个文本行。
-$1|代表文本行中的第一个数据字段。
-$2|代表文本行中的第二个数据字段。
-$n|代表文本行中的第 n 个数据字段。
+|$0|代表整个文本行。
+|$1|代表文本行中的第一个数据字段。
+|$2|代表文本行中的第二个数据字段。
+|$n|代表文本行中的第 n 个数据字段。
 
 ---
 
@@ -790,7 +795,7 @@ $
 ```
 
 # Regular experssion
->
+
 > regular experssion is implemented by regular experssion engine<br>
 
 regular experssion engine<br>
@@ -856,4 +861,3 @@ special interval
 ## other
 
 zsh is a modern shell with utilities
-

@@ -35,7 +35,7 @@ title: cmu10-202 note
 - matrix multiplication
 - transpose
 
-there is another intersting interpation of matrix-verctor interpation
+there is another intersting interpation of matrix-verctor multiplication
 
 ![](./img/matrix_vector_interpation.png)
 
@@ -796,4 +796,3 @@ notice that
 
 - As you optimize the LLM, the reward becomes **a worse approximation** of "true" preferences.  
   need to periodically retrain the reward model
-

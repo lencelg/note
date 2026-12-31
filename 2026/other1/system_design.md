@@ -38,11 +38,11 @@
     - [Layer four and Layer seven balancing](#layer-four-and-layer-seven-balancing)
   - [Platform Layer](#platform-layer)
 - [Microservice](#microservice)
-    - [Compare to Sigle Architecture](#compare-to-sigle-architecture)
-    - [pros](#pros)
-    - [cons](#cons)
-    - [Classic Components](#classic-components)
-    - [When to use](#when-to-use)
+  - [Compare to Sigle Architecture](#compare-to-sigle-architecture)
+  - [pros](#pros)
+  - [cons](#cons)
+  - [Classic Components](#classic-components)
+  - [When to use](#when-to-use)
 - [Databases](#databases)
   - [Four type of NoSQL Database](#four-type-of-nosql-database)
     - [Key-Value Databases](#key-value-databases)
@@ -108,17 +108,20 @@
   - [每个程序员都应该知道的延迟数](#每个程序员都应该知道的延迟数)
 
 # System Design Introductions
+
 [A good chinese guide](https://github.com/donnemartin/system-design-primer/blob/master/README-zh-Hans.md) on this topic
 
 System design is the process of defining the architecture, components, modules, and data flow of a system to satisfy a set of requirements
 
 the system design process
+
 - Step 1: Constraints and use cases  
 - Step 2: Abstract design  
 - Step 3: Understanding bottlenecks  
 - Step 4: Scaling your abstract design
 
 basic concepts
+
 - Horizontal and Vertical Scaling
 - Redundancy and Replication
 - Microservices Architecture
@@ -128,6 +131,7 @@ basic concepts
 - File Systems
 
 System Design Architecture and Patterns
+
 - Two-Phase Commit (2PC)
 - Replicated Load-Balanced Services (RLBS)
 - Command and Query Responsibility Segregation (CQRS)
@@ -135,6 +139,7 @@ System Design Architecture and Patterns
 - Sharded Services
 
 Tools and Techniques of System Design
+
 - Data Flow Diagrams (DFD)
 - Architecture Diagrams
 - Data Dictionaries
@@ -158,30 +163,36 @@ CAP Theorem: 分布式系统中 **一致性 (Consistency)**、**可用性 (Avail
 
 网络分区必然发生,故 P 必选,实际取舍在 C 与 A 之间。
 
-
 ## CP (Consistency + Partition Tolerance)
+
 分区时优先保证一致性:宁可拒绝或阻塞请求,也不返回过期数据。
+
 - 适用:支付、转账、分布式锁、配置中心
 - 代表:ZooKeeper、etcd、HBase
 
 ## AP (Availability + Partition Tolerance)
+
 分区时优先保证可用性:每个节点照常响应,可能返回旧数据,分区恢复后再同步解决冲突。
+
 - 适用:社交信息流、商品列表、购物车
 - 代表:Cassandra、DynamoDB、Eureka
 
 ## Performance vs Scalability
+
 - **Performance (性能)**:单个请求处理多快
 - **Scalability (可扩展性)**:增加资源时性能能否随之提升
 - 二者独立:可性能好但不可扩展(单机 MySQL);也可可扩展但性能差(多跳微服务调用链)
 
 ## Latency vs Throughput
-- **Latency (延迟)**:完成单次request所需时间 (ms) 
-- **Throughput (吞吐量)**:单位时间处理的request数 (QPS/RPS) 
+
+- **Latency (延迟)**:完成单次request所需时间 (ms)
+- **Throughput (吞吐量)**:单位时间处理的request数 (QPS/RPS)
 - 常需权衡:批处理提升吞吐但拉高单次延迟;
 
 goal: **在可接受延迟下最大化吞吐**
 
 ## Availability vs Consistency
+
 - **一致性**:所有节点读到同一份最新数据
 - **可用性**:每个请求都能获得非错误响应
 
@@ -217,40 +228,40 @@ DNS 和 email 等系统使用的是此种方式。最终一致性在高可用性
 **定义**：当系统中的一个节点（服务器/数据库）发生故障时，自动将流量或工作负载切换到备用节点，以保证服务不中断。图片中给出了两种常见的节点部署模式：
 
 #### 1. Active-Passive
-*   **工作方式**：只有主节点（Active）对外提供服务，备用节点（Passive）处于待命状态，实时同步主节点的数据。
-*   **故障切换（Fail-Over）**：当主节点宕机，负载均衡器或心跳检测机制会检测到故障，并将备用节点提升为新的主节点，接管所有流量。
-*   **优点**：数据一致性强（可以同步复制），架构简单。
-*   **缺点**：资源浪费（备用节点平时不干活）；切换过程中可能出现短暂的服务中断。
-*   **场景**：传统关系型数据库主库、核心支付系统。
+- **工作方式**：只有主节点（Active）对外提供服务，备用节点（Passive）处于待命状态，实时同步主节点的数据。
+- **故障切换（Fail-Over）**：当主节点宕机，负载均衡器或心跳检测机制会检测到故障，并将备用节点提升为新的主节点，接管所有流量。
+- **优点**：数据一致性强（可以同步复制），架构简单。
+- **缺点**：资源浪费（备用节点平时不干活）；切换过程中可能出现短暂的服务中断。
+- **场景**：传统关系型数据库主库、核心支付系统。
 
 #### 2. Active-Active
-*   **工作方式**：两个或多个节点同时对外提供服务（通常通过 **Load Balancing** 负载均衡分发流量）。它们互为备份。
-*   **故障切换（Fail-Over）**：当一个节点宕机，负载均衡器自动将原本发给它的流量分发给其他存活节点。
-*   **优点**：资源利用率高（没有闲置机器）；吞吐量高；切换速度快。
-*   **缺点**：架构复杂，最难的是**数据同步**（容易产生冲突），通常需要配合最终一致性或复杂的分布式共识算法。
-*   **场景**：Web 服务器集群、微服务架构。
+- **工作方式**：两个或多个节点同时对外提供服务（通常通过 **Load Balancing** 负载均衡分发流量）。它们互为备份。
+- **故障切换（Fail-Over）**：当一个节点宕机，负载均衡器自动将原本发给它的流量分发给其他存活节点。
+- **优点**：资源利用率高（没有闲置机器）；吞吐量高；切换速度快。
+- **缺点**：架构复杂，最难的是**数据同步**（容易产生冲突），通常需要配合最终一致性或复杂的分布式共识算法。
+- **场景**：Web 服务器集群、微服务架构。
 
 ### Replication
 
 **定义**：为了保证数据不丢失和高可用，通常需要把数据复制到多个节点上。图片列出了两种主要的数据库复制架构：
 
 #### 1. Master-Slave
-*   **工作方式**：一个主节点（Master）负责处理写操作（Write），多个从节点（Slave）从主节点同步数据，只负责处理读操作（Read）。
-*   **故障处理**：如果主节点宕机，需要手动或自动（如使用 Sentinel、Proxy）将一个从节点提升（Promote）为新的主节点。这本质上是结合了 Active-Passive 的 Fail-Over 机制。
-*   **优点**：**读扩展性极好**（可以把大量读请求分摊给从节点）；数据备份方便。
-*   **缺点**：写操作仍是单点瓶颈；从节点有复制延迟（容易读到旧数据，即最终一致性）。
-*   **场景**：读多写少的业务，如新闻网站、内容管理系统。
+- **工作方式**：一个主节点（Master）负责处理写操作（Write），多个从节点（Slave）从主节点同步数据，只负责处理读操作（Read）。
+- **故障处理**：如果主节点宕机，需要手动或自动（如使用 Sentinel、Proxy）将一个从节点提升（Promote）为新的主节点。这本质上是结合了 Active-Passive 的 Fail-Over 机制。
+- **优点**：**读扩展性极好**（可以把大量读请求分摊给从节点）；数据备份方便。
+- **缺点**：写操作仍是单点瓶颈；从节点有复制延迟（容易读到旧数据，即最终一致性）。
+- **场景**：读多写少的业务，如新闻网站、内容管理系统。
 
 #### 2. Master-Master
-*   **工作方式**：两个或多个节点都可以处理写操作，互为主从，相互同步数据。
-*   **故障处理**：任何一台宕机，另一台可以继续提供读写服务，实现真正的 Active-Active。
-*   **优点**：写操作也可以水平扩展；可用性极高。
-*   **缺点**：**写冲突（Write Conflict）是噩梦**。如果两个节点同时修改同一条数据，必须制定复杂的冲突解决策略（如时间戳、版本号，甚至人工介入）。一致性极难保证。
-*   **场景**：多数据中心部署，跨地域高可用系统。
+- **工作方式**：两个或多个节点都可以处理写操作，互为主从，相互同步数据。
+- **故障处理**：任何一台宕机，另一台可以继续提供读写服务，实现真正的 Active-Active。
+- **优点**：写操作也可以水平扩展；可用性极高。
+- **缺点**：**写冲突（Write Conflict）是噩梦**。如果两个节点同时修改同一条数据，必须制定复杂的冲突解决策略（如时间戳、版本号，甚至人工介入）。一致性极难保证。
+- **场景**：多数据中心部署，跨地域高可用系统。
 
 在实际系统设计中，它们通常是交叉使用的：
-*   前端 Web 层通常用 **Active-Active + Load Balancing**（无状态，容易扩展）。
-*   后端数据库层通常用 **Master-Slave + Fail-Over**（保证数据一致性，读扩展）。
+- 前端 Web 层通常用 **Active-Active + Load Balancing**（无状态，容易扩展）。
+- 后端数据库层通常用 **Master-Slave + Fail-Over**（保证数据一致性，读扩展）。
 
 #### 3. No-leader Architecture
 
@@ -357,7 +368,7 @@ some other strategies:
 
 ## background jobs
 
-Definition: Tasks that run asynchronously outside the main request-response cycle- 
+Definition: Tasks that run asynchronously outside the main request-response cycle-
 
 Purpose: Prevent UI blocking, handle heavy processing, and improve system responsiveness-
 
@@ -370,7 +381,6 @@ Purpose: Prevent UI blocking, handle heavy processing, and improve system respon
   - Video/image processing and encoding-
   - Generating large reports or PDFs-
   - Data synchronization between systems-
-
 
 ### Event-Driven Triggers
 
@@ -385,7 +395,7 @@ Definition: Jobs that are triggered by a specific action, state change, or syste
 - Pros: Real-time, highly scalable, decoupled architecture-
 - Cons: Can be harder to debug and trace (event chains)-
 
-###  Scheduled—Driven Triggers (Cron Jobs)
+### Scheduled—Driven Triggers (Cron Jobs)
 
 Definition: Jobs that run based on a specific time or interval.
 
@@ -398,7 +408,9 @@ Definition: Jobs that run based on a specific time or interval.
 - Cons: Not real—time; can cause resource spikes if many jobs run simultaneously.
 
 ## DNS
+
 Domain name system
+
 - Dns recursor
 - root namesever
 - TLD namesever: the top level domain server
@@ -413,6 +425,7 @@ there are also caches tp speed up
 内容分发网络（CDN）是一个全球性的代理服务器分布式网络，它从靠近用户的位置提供内容。通常，HTML/CSS/JS，图片和视频等静态内容由 CDN 提供，虽然亚马逊 CloudFront 等也支持动态内容。CDN 的 DNS 解析会告知客户端连接哪台服务器。
 
 将内容存储在 CDN 上可以从两个方面来提供性能：
+
 - 从靠近用户的数据中心提供资源
 - 通过 CDN 你的服务器不必真的处理请求
 
@@ -435,13 +448,15 @@ CDN 拉取是当第一个用户请求该资源时，从服务器上拉取资源�
 - CDN 需要更改静态内容的 URL 地址以指向 CDN。
 
 ## reverse server
+
 *反向代理*(reverse server)接收来自客户端的请求，将其转发给能够满足该请求的服务器，并将服务器的响应返回给客户端。
 
 负载均衡器只有在拥有*多台服务器*时才有意义，而即使只有一台 Web 服务器或应用服务器，部署反向代理通常也是明智之举。
 
 反向代理的优势
+
 - 安全性更高。 后端服务器信息不会对外暴露，因此恶意客户端无法直接访问它们来利用任何漏洞。
-- 更高的可扩展性和灵活性。 由于客户端只能看到反向代理的 IP 地址，您可以自由地更改后端基础架构的配置。 
+- 更高的可扩展性和灵活性。 由于客户端只能看到反向代理的 IP 地址，您可以自由地更改后端基础架构的配置。
 - Web 加速。 反向代理可以通过 SSL 加速 、 智能压缩和缓存等技术， 缩短生成响应并将其返回给客户端所需的时间，从而提升性能。
 
 许多反向代理服务器都包含一些功能，可以帮助保护后端服务器免受*[分布式拒绝服务 (DDoS) 攻击](https://www.f5.com/glossary/distributed-denial-of-service-ddos-attack)*
@@ -491,24 +506,23 @@ DDoS 之所以叫“分布式”，是因为攻击流量来自全球各地被控
 
 **动态负载均衡算法**
 
-*   **最少连接 (Least connection)：** 检查当前哪个服务器打开的连接数最少，并将流量发送给这些服务器。这假设所有连接需要的处理能力大致相同。
-*   **加权最少连接 (Weighted least connection)：** 允许管理员为每台服务器分配不同的权重，假设某些服务器比其他服务器能处理更多的连接。
-*   **加权响应时间 (Weighted response time)：** 计算每台服务器的平均响应时间，并将其与每台服务器当前打开的连接数结合起来，以决定将流量发送到哪里。通过将流量发送到响应时间最快的服务器，该算法确保为用户提供更快的服务。
-*   **基于资源 (Resource-based)：** 根据每台服务器当时可用的资源来分配负载。在每台服务器上运行的专用软件（称为“代理”）会测量该服务器可用的 CPU 和内存，负载均衡器在将流量分配给该服务器之前会查询该代理。
+- **最少连接 (Least connection)：** 检查当前哪个服务器打开的连接数最少，并将流量发送给这些服务器。这假设所有连接需要的处理能力大致相同。
+- **加权最少连接 (Weighted least connection)：** 允许管理员为每台服务器分配不同的权重，假设某些服务器比其他服务器能处理更多的连接。
+- **加权响应时间 (Weighted response time)：** 计算每台服务器的平均响应时间，并将其与每台服务器当前打开的连接数结合起来，以决定将流量发送到哪里。通过将流量发送到响应时间最快的服务器，该算法确保为用户提供更快的服务。
+- **基于资源 (Resource-based)：** 根据每台服务器当时可用的资源来分配负载。在每台服务器上运行的专用软件（称为“代理”）会测量该服务器可用的 CPU 和内存，负载均衡器在将流量分配给该服务器之前会查询该代理。
 
 **静态负载均衡算法**
 
-*   **轮询 (Round robin)：** 轮询负载均衡使用域名系统 (DNS) 将流量轮流分发到服务器列表。权威名称服务器会为一个域保存一个不同的 A 记录列表，并在每次 DNS 查询时提供一个不同的记录作为响应。
-*   **加权轮询 (Weighted round robin)：** 允许管理员为每台服务器分配不同的权重。被认为能够处理更多流量的服务器将获得稍微多一点（的流量）。权重可以在 DNS 记录中配置。
-*   **IP 哈希 (IP hash)：** 结合传入流量的源 IP 地址和目标 IP 地址，并使用数学函数将其转换为哈希值。根据该哈希值，连接被分配给特定的服务器。
+- **轮询 (Round robin)：** 轮询负载均衡使用域名系统 (DNS) 将流量轮流分发到服务器列表。权威名称服务器会为一个域保存一个不同的 A 记录列表，并在每次 DNS 查询时提供一个不同的记录作为响应。
+- **加权轮询 (Weighted round robin)：** 允许管理员为每台服务器分配不同的权重。被认为能够处理更多流量的服务器将获得稍微多一点（的流量）。权重可以在 DNS 记录中配置。
+- **IP 哈希 (IP hash)：** 结合传入流量的源 IP 地址和目标 IP 地址，并使用数学函数将其转换为哈希值。根据该哈希值，连接被分配给特定的服务器。
 
 *(注：你输入的“output 他和”应该是“output 它和”或“output 它的中文”的笔误，这里我为你提供了提取的英文原文及对应的中文翻译。)*
-
 
 ### Layer four and Layer seven balancing
 
 | 维度 | L4 负载均衡 | L7 负载均衡 |
-|---|---|---|
+| --- | --- | --- |
 | **OSI 层级** | 传输层（TCP/UDP） | 应用层（HTTP/HTTPS） |
 | **转发依据** | IP + 端口 | URL、Header、Cookie、内容 |
 | **是否解析内容** | 否 | 是 |
@@ -521,12 +535,14 @@ DDoS 之所以叫“分布式”，是因为攻击流量来自全球各地被控
 | **典型工具** | LVS、HAProxy (TCP)、NLB | Nginx、Envoy、ALB |
 
 用 L4 的场景
+
 - 需要极高性能和低延迟。
 - 非 HTTP 协议：数据库、Redis、MQ、游戏服务器。
 - 简单的 TCP/UDP 转发。
 - 不想暴露后端架构。
 
 用 L7 的场景
+
 - Web 应用、API 网关。
 - 需要根据 URL 或 Header 路由。
 - 需要 SSL 终止、WAF、缓存。
@@ -554,6 +570,7 @@ L7 负载均衡（Nginx / Envoy） ← 智能路由，SSL 终止
 ![platform_layer](_res/platform_layer.png)
 
 Platform Layer Pros:
+
 - Easier scaling
 - High availability
 - Cost optimization
@@ -566,7 +583,7 @@ Platform Layer Pros:
 ### Compare to Sigle Architecture
 
 | 维度 | 单体架构 | 微服务架构 |
-|---|---|---|
+| --- | --- | --- |
 | 部署 | 整体部署 | 每个服务独立部署 |
 | 扩展 | 整体扩展 | 按需扩展单个服务 |
 | 技术栈 | 统一 | 可异构 |
@@ -608,7 +625,7 @@ Platform Layer Pros:
 这些通常由**平台层**统一提供。
 
 ### When to use
- 
+
 适合：
 
 - 大型、复杂、长期演进的系统
@@ -627,6 +644,7 @@ Platform Layer Pros:
 # Databases
 
 A database is a structured way to store, retrieve, and manage data for an application.
+
 - SQL
 - NoSQL
 
@@ -635,35 +653,36 @@ PS: NoSQL stands for "No Only SQL"
 Choosing a database involves deciding between relational and non-relational models, and **understanding** how it will *scale*, *replicate*, and *stay consistent* as the application grows.
 
 ## Four type of NoSQL Database
+
 ![four_types_of_NoSQL](_res/four_types_of_NoSQLdatabase.png)
 
 ### Key-Value Databases
-*   **数据模型**：最简单的模型，数据存储为键值对，值可以是任意二进制数据。
-*   **工作原理**：数据库不关心值的内部结构，只负责根据键快速存取。它使用哈希表实现**O(1)的查找速度**。
-*   **代表**：Redis, Amazon DynamoDB, Memcached。
-*   **优点**：**极快**（Redis单节点可达数百万次操作/秒）、模型简单、支持丰富数据结构（如列表、集合）。
-*   **适用场景**：缓存、会话管理、实时查找。
+- **数据模型**：最简单的模型，数据存储为键值对，值可以是任意二进制数据。
+- **工作原理**：数据库不关心值的内部结构，只负责根据键快速存取。它使用哈希表实现**O(1)的查找速度**。
+- **代表**：Redis, Amazon DynamoDB, Memcached。
+- **优点**：**极快**（Redis单节点可达数百万次操作/秒）、模型简单、支持丰富数据结构（如列表、集合）。
+- **适用场景**：缓存、会话管理、实时查找。
 
 ### Document Databases
-*   **数据模型**：数据以JSON/BSON等文档形式存储，文档内部可以是嵌套的层次结构。
-*   **工作原理**：可以直接查询文档内部的任何字段，而不仅仅是主键。支持**多文档ACID事务**（如MongoDB 4.0+）。
-*   **代表**：MongoDB, Firestore, CouchDB。
-*   **优点**：模式灵活、适合对象式数据、查询能力强。
-*   **适用场景**：Web应用后端、内容管理、产品目录。
+- **数据模型**：数据以JSON/BSON等文档形式存储，文档内部可以是嵌套的层次结构。
+- **工作原理**：可以直接查询文档内部的任何字段，而不仅仅是主键。支持**多文档ACID事务**（如MongoDB 4.0+）。
+- **代表**：MongoDB, Firestore, CouchDB。
+- **优点**：模式灵活、适合对象式数据、查询能力强。
+- **适用场景**：Web应用后端、内容管理、产品目录。
 
 ### Wide-Column Databases
-*   **数据模型**：数据按行和列组织，但同一张表中的行可以有不同的列。
-*   **工作原理**：使用**分区键**决定数据存储在哪个节点，**聚类键**用于分区内排序。采用LSM树设计，优化写入性能。
-*   **代表**：Cassandra, HBase, ScyllaDB。
-*   **优点**：为**海量水平扩展**而生，写入性能极高，高可用性。
-*   **适用场景**：时序数据、事件日志、IoT传感器数据。
+- **数据模型**：数据按行和列组织，但同一张表中的行可以有不同的列。
+- **工作原理**：使用**分区键**决定数据存储在哪个节点，**聚类键**用于分区内排序。采用LSM树设计，优化写入性能。
+- **代表**：Cassandra, HBase, ScyllaDB。
+- **优点**：为**海量水平扩展**而生，写入性能极高，高可用性。
+- **适用场景**：时序数据、事件日志、IoT传感器数据。
 
 ### Graph Databases
-*   **数据模型**：数据表示为**节点**（实体）和**边**（关系），边有方向和属性。
-*   **工作原理**：节点直接存储指向相邻节点的引用，可以高效地**遍历关系**，无需像SQL那样进行多次JOIN。
-*   **代表**：Neo4j, Amazon Neptune, JanusGraph。
-*   **优点**：擅长处理复杂关系查询、欺诈检测、推荐引擎。
-*   **适用场景**：社交网络、推荐系统、知识图谱。
+- **数据模型**：数据表示为**节点**（实体）和**边**（关系），边有方向和属性。
+- **工作原理**：节点直接存储指向相邻节点的引用，可以高效地**遍历关系**，无需像SQL那样进行多次JOIN。
+- **代表**：Neo4j, Amazon Neptune, JanusGraph。
+- **优点**：擅长处理复杂关系查询、欺诈检测、推荐引擎。
+- **适用场景**：社交网络、推荐系统、知识图谱。
 
 ### Comparsion Table
 
@@ -677,12 +696,11 @@ Choosing a database involves deciding between relational and non-relational mode
 | **ACID事务** | 有限 | 多文档支持 | 有限 | 支持（因实现而异） |
 | **代表** | Redis, DynamoDB | MongoDB, Firestore | Cassandra, HBase | Neo4j, Neptune |
 
-
 ### How to Choose
-*   **选择键值数据库**：如果访问模式非常简单（如通过已知键获取值），需要**最低的读写延迟**，且数据没有复杂的内部结构需要查询。
-*   **选择文档数据库**：如果数据是**自然层次化、对象化**的（如产品属性、用户资料），模式**频繁变化**，且需要**查询文档内部**的字段。
-*   **选择列族数据库**：如果需要处理**海量写入**，数据是**时序、事件日志或传感器数据**，且希望有高节点可用性和容错能力。
-*   **选择图数据库**：如果**数据点之间的关系**和数据本身一样重要，需要**遍历连接**（如基于购买模式的推荐），且查询涉及**可变深度遍历**（在SQL中需要多次昂贵JOIN）。
+- **选择键值数据库**：如果访问模式非常简单（如通过已知键获取值），需要**最低的读写延迟**，且数据没有复杂的内部结构需要查询。
+- **选择文档数据库**：如果数据是**自然层次化、对象化**的（如产品属性、用户资料），模式**频繁变化**，且需要**查询文档内部**的字段。
+- **选择列族数据库**：如果需要处理**海量写入**，数据是**时序、事件日志或传感器数据**，且希望有高节点可用性和容错能力。
+- **选择图数据库**：如果**数据点之间的关系**和数据本身一样重要，需要**遍历连接**（如基于购买模式的推荐），且查询涉及**可变深度遍历**（在SQL中需要多次昂贵JOIN）。
 
 ## RDBMS (Relational Database)
 
@@ -698,56 +716,60 @@ Choosing a database involves deciding between relational and non-relational mode
 
 ### Comparsion
 
-*   **NoSQL 的思路**：**“天生分布式”**。它牺牲了强一致性（通常遵循 CAP 定理中的 AP 或 CP 权衡），换取了水平扩展的能力。你选 NoSQL，通常是因为你的数据模型不适合用表，或者数据量巨大需要分布式。
-*   **RDBMS 的思路**：**“强一致性 + 后期扩展”**。它先保证 ACID 事务，当单机扛不住时，再通过复制、分片、反规范化等复杂手段去“强行”扩展。
+- **NoSQL 的思路**：**“天生分布式”**。它牺牲了强一致性（通常遵循 CAP 定理中的 AP 或 CP 权衡），换取了水平扩展的能力。你选 NoSQL，通常是因为你的数据模型不适合用表，或者数据量巨大需要分布式。
+- **RDBMS 的思路**：**“强一致性 + 后期扩展”**。它先保证 ACID 事务，当单机扛不住时，再通过复制、分片、反规范化等复杂手段去“强行”扩展。
 
 **一句话选型建议**：
-*   如果你需要**强事务、复杂关联查询**（如金融系统），选 **RDBMS**，并配合调优和垂直扩展。
-*   如果你需要**海量数据、灵活模式、极高并发**（如社交动态、物联网），选 **NoSQL**，并接受最终一致性。张图片对比了现代系统设计中**两大数据库阵营**：**NoSQL** 和 **RDBMS（关系型数据库）**，并分别列出了它们最核心的类型或扩展策略。
+- 如果你需要**强事务、复杂关联查询**（如金融系统），选 **RDBMS**，并配合调优和垂直扩展。
+- 如果你需要**海量数据、灵活模式、极高并发**（如社交动态、物联网），选 **NoSQL**，并接受最终一致性。张图片对比了现代系统设计中**两大数据库阵营**：**NoSQL** 和 **RDBMS（关系型数据库）**，并分别列出了它们最核心的类型或扩展策略。
 
 # Caching
 
 ## five caching strategies
 
 ### 1. Cache-Aside (Lazy Loading)
+
 这是最常用的策略，核心是**按需缓存**。应用程序负责管理缓存，数据仅在**缓存未命中 (Cache Miss)** 时，才从数据库加载并写入缓存。
-*   **流程**：应用先查缓存，命中则返回；未命中则查数据库，再将结果写入缓存。
-*   **优点**：**高容错性**（缓存故障不影响系统运行）、灵活性高（可缓存任意数据结构）。
-*   **缺点**：首次请求有**初始延迟**；缓存失效时可能引发**缓存击穿 (Cache Stampede)** 问题。
-*   **适用**：读多写少、对一致性要求不极端的通用场景。
+- **流程**：应用先查缓存，命中则返回；未命中则查数据库，再将结果写入缓存。
+- **优点**：**高容错性**（缓存故障不影响系统运行）、灵活性高（可缓存任意数据结构）。
+- **缺点**：首次请求有**初始延迟**；缓存失效时可能引发**缓存击穿 (Cache Stampede)** 问题。
+- **适用**：读多写少、对一致性要求不极端的通用场景。
 
 ![cache_aside](_res/cache_aside.png)
 
 ### 2. Read-Through
+
 与 Cache-Aside 类似，但**缓存层本身负责**从数据库加载数据，应用只需与缓存交互。
-*   **优点**：简化应用代码，逻辑由缓存层统一处理。
-*   **缺点**：实现复杂，需确保缓存平台支持；**难以控制哪些数据被缓存**，可能缓存无用数据。
-*   **适用**：读密集型，且希望简化应用逻辑的场景。
+- **优点**：简化应用代码，逻辑由缓存层统一处理。
+- **缺点**：实现复杂，需确保缓存平台支持；**难以控制哪些数据被缓存**，可能缓存无用数据。
+- **适用**：读密集型，且希望简化应用逻辑的场景。
 
 ![read_through](_res/read_through.png)
 
 ### 3. Write-Through
+
 写入时**同步更新缓存和数据库**，两者都成功才算完成。
-*   **优点**：**强一致性**，缓存与数据库数据始终保持同步。
-*   **缺点**：**写入性能较低**（需等待双重写入）；可能缓存大量**只写不读**的“冷数据”，浪费资源。
-*   **适用**：对数据一致性要求极高的场景，如配置管理、参考数据。
+- **优点**：**强一致性**，缓存与数据库数据始终保持同步。
+- **缺点**：**写入性能较低**（需等待双重写入）；可能缓存大量**只写不读**的“冷数据”，浪费资源。
+- **适用**：对数据一致性要求极高的场景，如配置管理、参考数据。
 
 ![write_through](_res/write_through.png)
 
 ### 4. Write-Back (Write-Behind)
+
 写入时**只更新缓存**，随后**异步地**将数据同步到数据库。
-*   **优点**：**写入性能极高**，大幅降低数据库压力。
-*   **缺点**：**数据不一致风险**（缓存未同步前，数据库是旧数据）；若缓存故障，**可能丢失未同步的数据**。
-*   **适用**：写密集型、能容忍短暂数据不一致的场景，如日志收集、计数器。
+- **优点**：**写入性能极高**，大幅降低数据库压力。
+- **缺点**：**数据不一致风险**（缓存未同步前，数据库是旧数据）；若缓存故障，**可能丢失未同步的数据**。
+- **适用**：写密集型、能容忍短暂数据不一致的场景，如日志收集、计数器。
 
 ![write_behind](_res/write_behind.png)
 
 ### 5. Write-Around
-写入时**直接写数据库**，**绕过缓存**。仅当后续有读取请求时，才将数据加载到缓存中。
-*   **优点**：避免缓存被**只写不读**的数据污染。
-*   **缺点**：首次读取数据时会有**缓存未命中**，产生延迟。
-*   **适用**：写入频率远高于读取频率的场景。
 
+写入时**直接写数据库**，**绕过缓存**。仅当后续有读取请求时，才将数据加载到缓存中。
+- **优点**：避免缓存被**只写不读**的数据污染。
+- **缺点**：首次读取数据时会有**缓存未命中**，产生延迟。
+- **适用**：写入频率远高于读取频率的场景。
 
 ![write-around](_res/write-around.png)
 
@@ -771,9 +793,9 @@ Refresh-ahead is a caching strategy where the system automatically refreshes a c
 
 Client caching stores data directly on the user's device, such as in a browser cache or local storage
 
-then repeated requests for the same resource do not need to reach the server at all. 
+then repeated requests for the same resource do not need to reach the server at all.
 
-This is the *fastest* form of caching, since it avoids network round trips entirely. 
+This is the *fastest* form of caching, since it avoids network round trips entirely.
 
 Cache headers and expiration policies control how long client-cached content stays valid.
 
@@ -787,7 +809,7 @@ Content can be cached for a set duration or invalidated when it changes.
 
 ### Web Server Caching
 
-Web server caching stores responses at the web server level, such as full HTML pages or static resources, so the server can serve them directly without regenerating them for each request. 
+Web server caching stores responses at the web server level, such as full HTML pages or static resources, so the server can serve them directly without regenerating them for each request.
 
 ### Database Caching
 
@@ -805,22 +827,22 @@ It can **cache anything** from database query results to rendered page fragments
 
 Redis 有下列附加功能：
 
-* 持久性选项
-* 内置数据结构比如有序集合和列表
+- 持久性选项
+- 内置数据结构比如有序集合和列表
 
 有多个缓存级别，分为两大类：数据库查询和对象：
 
-* 行级别
-* 查询级别
-* 完整的可序列化对象
-* 完全渲染的 HTML
+- 行级别
+- 查询级别
+- 完整的可序列化对象
+- 完全渲染的 HTML
 
 一般来说，你应该尽量避免基于文件的缓存，因为这使得复制和自动缩放很困难。
 
 ### Summary Table
 
 | 缓存类型 | 位置 | 主要作用 | 典型例子 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Client Caching** | 用户浏览器/App | 本地保存资源，减少网络请求 | 浏览器缓存、LocalStorage |
 | **CDN Caching** | 全球边缘节点 | 把静态内容分发到离用户最近的节点 | Cloudflare、CloudFront |
 | **Web Server Caching** | Nginx/Apache 等反向代理 | 缓存页面或 API 响应，保护后端 | Nginx proxy_cache |
@@ -829,7 +851,7 @@ Redis 有下列附加功能：
 
 # Asynchronism
 
-designing a system so that operations do not have to complete in a strict sequence before moving on. 
+designing a system so that operations do not have to complete in a strict sequence before moving on.
 
 Instead of waiting for a slow task to finish, the system can *queue* it up and continue handling other work.
 
@@ -893,6 +915,7 @@ $$
 > **对系统状态而言，执行一次和执行多次，最终状态相同，且不会产生额外的副作用。**
 
 数学中的 $f(f(x)) = f(x)$ 对应到计算机中就是：
+
 - 第一次执行：状态从 $S$ 变为 $S'$。
 - 第二次执行：状态仍然是 $S'$，不会变成 $S''$。
 - 不会重复扣款、重复发短信、重复创建订单。
@@ -900,6 +923,7 @@ $$
 ## Why Idempotence Matters
 
 网络不可靠，客户端可能超时重试。如果操作不是幂等的，重试就会导致：
+
 - 重复扣款
 - 重复下单
 - 重复发送消息
@@ -912,7 +936,7 @@ $$
 HTTP 方法的幂等性约定，本质上是数学幂等性在协议层的体现：
 
 | 方法 | 幂等 | 数学类比 |
-|---|---|---|
+| --- | --- | --- |
 | GET | ✅ | 只读，类似恒等函数 |
 | PUT | ✅ | 多次设置同一资源，结果相同 |
 | DELETE | ✅ | 多次删除，资源最终都不存在 |
@@ -939,7 +963,8 @@ $$
 
 # Communication
 
-Communication in a distributed system covers the protocols and methods that different components use to exchange data with each other. 
+Communication in a distributed system covers the protocols and methods that different components use to exchange data with each other.
+
 - HTTP-based APIs
 - remote procedure calls(RPC)
 - message-based protocols
@@ -951,7 +976,7 @@ Communication in a distributed system covers the protocols and methods that diff
 这三个是网络通信的基础协议，图中用虚线连接到“Communication”，表示它们是通信的底层支撑。
 
 | 协议 | 层级 | 特点 | 典型用途 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **TCP** | 传输层 | 面向连接、可靠、有序、有流量控制 | Web、文件传输、数据库连接 |
 | **UDP** | 传输层 | 无连接、不可靠、低延迟、开销小 | 视频流、游戏、DNS、实时通信 |
 | **HTTP** | 应用层 | 基于 TCP，请求-响应模型，无状态 | Web API、网页、REST |
@@ -965,7 +990,7 @@ Communication in a distributed system covers the protocols and methods that diff
 在底层协议之上构建的 **API 设计风格** 或 **通信框架**，决定服务之间如何调用和交换数据。
 
 | 技术 | 全称 | 特点 | 适用场景 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **RPC** | Remote Procedure Call | 像调用本地函数一样调用远程服务，通常二进制、高效 | 内部服务间高性能调用 |
 | **gRPC** | Google RPC | 基于 HTTP/2 + Protobuf，支持流式、双向通信，高性能 | 微服务、跨语言、低延迟 |
 | **REST** | Representational State Transfer | 基于 HTTP，资源导向，使用 GET/POST/PUT/DELETE，无状态 | 公开 API、Web 服务 |
@@ -1016,6 +1041,7 @@ POST /anotheroperation
 ```
 
 ### cons
+
 - RPC 客户端与服务实现捆绑地很紧密。
 - 一个新的 API 必须在每一个操作或者用例中定义。
 - RPC 很难调试。
@@ -1026,6 +1052,7 @@ POST /anotheroperation
 REST 是一种强制的客户端/服务端架构设计模型，客户端基于服务端管理的一系列资源操作。服务端提供修改或获取资源的接口。所有的通信必须是**无状态和可缓存的**。
 
 RESTful 接口有四条规则：
+
 - 标志资源 (HTTP 里的 URI) —— 无论什么操作都使用同一个 URI。
 - 表示的改变 (HTTP 的动作) —— 使用动作, headers 和 body。
 - 可自我描述的错误信息 (HTTP 中的 status code) —— 使用状态码，不要重新造轮子。
@@ -1049,60 +1076,61 @@ REST 关注于暴露数据。它减少了客户端／服务端的耦合程度，
 ## 数据与数据库类
 
 ### Improper Instantiation（不当实例化）
-*   **问题**：在代码中频繁创建昂贵的对象（如数据库连接、HTTP 客户端、线程池），而不是复用它们。
-*   **后果**：频繁的垃圾回收（GC）、连接耗尽、系统开销剧增。
-*   **解决**：使用连接池、单例模式，或者将重对象提升到循环外部。
+- **问题**：在代码中频繁创建昂贵的对象（如数据库连接、HTTP 客户端、线程池），而不是复用它们。
+- **后果**：频繁的垃圾回收（GC）、连接耗尽、系统开销剧增。
+- **解决**：使用连接池、单例模式，或者将重对象提升到循环外部。
 
 ### Monolithic Persistence（单体持久化）
-*   **问题**：不管数据是什么类型，全部塞进同一种数据库（比如所有数据都放关系型数据库，甚至全塞在一个库的一个表里）。
-*   **后果**：数据库成为严重瓶颈，读写互相竞争，难以扩展。
-*   **解决**：多语言持久化（Polyglot Persistence）。根据数据特点选择：关系型、NoSQL（文档、键值、图）、搜索引擎、时序数据库等。
+- **问题**：不管数据是什么类型，全部塞进同一种数据库（比如所有数据都放关系型数据库，甚至全塞在一个库的一个表里）。
+- **后果**：数据库成为严重瓶颈，读写互相竞争，难以扩展。
+- **解决**：多语言持久化（Polyglot Persistence）。根据数据特点选择：关系型、NoSQL（文档、键值、图）、搜索引擎、时序数据库等。
 
 ### Busy Database（忙碌数据库）
-*   **问题**：把大量的业务逻辑、复杂计算、数据转换都写进数据库的存储过程或 SQL 中执行。
-*   **后果**：数据库 CPU 和内存被迅速耗尽，影响所有其他查询，且难以水平扩展。
-*   **解决**：将计算逻辑移到应用层（无状态服务更容易扩展），数据库只负责基础的 CRUD 和索引查询。
+- **问题**：把大量的业务逻辑、复杂计算、数据转换都写进数据库的存储过程或 SQL 中执行。
+- **后果**：数据库 CPU 和内存被迅速耗尽，影响所有其他查询，且难以水平扩展。
+- **解决**：将计算逻辑移到应用层（无状态服务更容易扩展），数据库只负责基础的 CRUD 和索引查询。
 
 ### Extraneous Fetching（多余的数据获取）
-*   **问题**：查询时获取了大量不需要的数据（例如 `SELECT *`，或者 N+1 查询），然后在应用层过滤。
-*   **后果**：网络带宽浪费、内存占用高、数据库 I/O 压力大。
-*   **解决**：按需查询（只 `SELECT` 需要的列），使用分页，解决 N+1 问题（使用 JOIN 或批量查询）。
+- **问题**：查询时获取了大量不需要的数据（例如 `SELECT *`，或者 N+1 查询），然后在应用层过滤。
+- **后果**：网络带宽浪费、内存占用高、数据库 I/O 压力大。
+- **解决**：按需查询（只 `SELECT` 需要的列），使用分页，解决 N+1 问题（使用 JOIN 或批量查询）。
 
 ## 计算与资源类
 
 ### Noisy Neighbor（吵闹邻居）
-*   **问题**：在共享基础设施（如多租户云环境、同一台服务器上的多个微服务）中，一个服务过度消耗 CPU、内存或 I/O，导致其他服务被拖垮。
-*   **后果**：其他正常服务出现延迟、超时甚至崩溃。
-*   **解决**：资源隔离（容器、VM）、设置资源限制（cgroups/K8s limits）、限流（Rate Limiting）、熔断。
+- **问题**：在共享基础设施（如多租户云环境、同一台服务器上的多个微服务）中，一个服务过度消耗 CPU、内存或 I/O，导致其他服务被拖垮。
+- **后果**：其他正常服务出现延迟、超时甚至崩溃。
+- **解决**：资源隔离（容器、VM）、设置资源限制（cgroups/K8s limits）、限流（Rate Limiting）、熔断。
 
 ### Synchronous I/O（同步 I/O）
-*   **问题**：在等待网络请求、数据库查询或文件读取时，阻塞当前线程。
-*   **后果**：线程被死死卡住，无法处理其他请求，吞吐量极低。
-*   **解决**：使用异步 I/O（如 Python 的 `asyncio`、Node.js、Java 的 CompletableFuture）、响应式编程、或协程。
+- **问题**：在等待网络请求、数据库查询或文件读取时，阻塞当前线程。
+- **后果**：线程被死死卡住，无法处理其他请求，吞吐量极低。
+- **解决**：使用异步 I/O（如 Python 的 `asyncio`、Node.js、Java 的 CompletableFuture）、响应式编程、或协程。
 
 ### Busy Frontend（忙碌前端）
-*   **问题**：在客户端（浏览器/移动端）执行繁重的计算任务，或者让前端长时间等待阻塞式请求。
-*   **后果**：界面卡顿、无响应、用户体验极差。
-*   **解决**：将重计算移入后端或 Web Worker，前端采用异步请求，使用骨架屏优化体验。
+- **问题**：在客户端（浏览器/移动端）执行繁重的计算任务，或者让前端长时间等待阻塞式请求。
+- **后果**：界面卡顿、无响应、用户体验极差。
+- **解决**：将重计算移入后端或 Web Worker，前端采用异步请求，使用骨架屏优化体验。
 
 ## 网络与通信类
 
 ### Chatty I/O（话痨 I/O）
-*   **问题**：为了完成一个业务，发起大量细碎的网络请求，而不是合并成一次批量请求。
-*   **后果**：网络延迟（RTT）累加，导致整体响应时间极长。
-*   **解决**：批量处理（Batching）、合并 API、使用 GraphQL 减少请求次数、数据聚合。
+- **问题**：为了完成一个业务，发起大量细碎的网络请求，而不是合并成一次批量请求。
+- **后果**：网络延迟（RTT）累加，导致整体响应时间极长。
+- **解决**：批量处理（Batching）、合并 API、使用 GraphQL 减少请求次数、数据聚合。
 
 ### Retry Storm（重试风暴）
-*   **问题**：当某个下游服务变慢或不可用时，大量上游服务在短时间内疯狂重试，导致下游服务被彻底压垮（类似 DDoS）。
-*   **后果**：服务雪崩，整个系统瘫痪。
-*   **解决**：**指数退避（Exponential Backoff） + 抖动（Jitter）**，设置最大重试次数，配合**熔断器（Circuit Breaker）**。
+- **问题**：当某个下游服务变慢或不可用时，大量上游服务在短时间内疯狂重试，导致下游服务被彻底压垮（类似 DDoS）。
+- **后果**：服务雪崩，整个系统瘫痪。
+- **解决**：**指数退避（Exponential Backoff） + 抖动（Jitter）**，设置最大重试次数，配合**熔断器（Circuit Breaker）**。
 
 ## 缓存与架构类
 
 ### No Caching（无缓存）
--   **问题**：对于频繁读取但很少变化的数据，每次请求都重新计算或从数据库拉取。
--   **后果**：数据库压力大，响应慢，成本高。
--   **解决**：引入缓存层（本地缓存、Redis、CDN），并制定合理的缓存失效（TTL）策略。
+
+- **问题**：对于频繁读取但很少变化的数据，每次请求都重新计算或从数据库拉取。
+- **后果**：数据库压力大，响应慢，成本高。
+- **解决**：引入缓存层（本地缓存、Redis、CDN），并制定合理的缓存失效（TTL）策略。
 
 # Additional Content
 

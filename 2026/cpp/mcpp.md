@@ -32,7 +32,7 @@ resource: https://changkun.de/modern-cpp/
 
 # PS
 
-this note is not finished and not in consideration, cpp is a bad language.
+this note is not finished and not in consideration
 
 # Introduction
 

@@ -53,5 +53,3 @@
 本书更多的是从人类的行为认知来解析游戏，探讨快乐等更加接近人的话题。
 
 正如书名中的*fun*一样，设计这样的游戏正需要探讨这些问题
-
-# s.image(read("beach.jpg", encoding: none), height: 140pt)
